@@ -4,15 +4,36 @@ import { site, sampleIssues } from '../data.js'
 
 export default function Home() {
   const [email, setEmail] = useState('')
-  const [done, setDone] = useState(false)
+  const [state, setState] = useState('idle') // idle | loading | done | error
+  const [message, setMessage] = useState('')
 
-  function subscribe(e) {
+  async function subscribe(e) {
     e.preventDefault()
-    if (!email.trim()) return
-    // TODO:(Mailchimp, Buttondown, etc.)
-    // thinking Beehive
-    //
-    setDone(true)
+    const value = email.trim()
+    if (!value || state === 'loading') return
+
+    setState('loading')
+    setMessage('')
+
+    try {
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: value }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.')
+
+      setMessage(
+        data.status === 'active'
+          ? "You're subscribed. The next issue lands in your inbox."
+          : "Almost there. Check your inbox to confirm your subscription.",
+      )
+      setState('done')
+    } catch (err) {
+      setMessage(err.message)
+      setState('error')
+    }
   }
 
   return (
@@ -44,11 +65,9 @@ export default function Home() {
             You'll get every issue the morning it goes out, plus an occasional
             behind-the-scenes note. Unsubscribe anytime.
           </p>
-          {done ? (
+          {state === 'done' ? (
             <div className="signup-card">
-              <p className="signup-success">
-                You're on the list! Check your inbox to confirm your subscription.
-              </p>
+              <p className="signup-success">{message}</p>
             </div>
           ) : (
             <form className="signup-card" onSubmit={subscribe}>
@@ -60,8 +79,14 @@ export default function Home() {
                 aria-label="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={state === 'loading'}
               />
-              <button className="btn btn-primary" type="submit">Subscribe</button>
+              <button className="btn btn-primary" type="submit" disabled={state === 'loading'}>
+                {state === 'loading' ? 'Subscribing…' : 'Subscribe'}
+              </button>
+              {state === 'error' && (
+                <p className="signup-error" role="alert">{message}</p>
+              )}
             </form>
           )}
         </div>

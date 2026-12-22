@@ -357,6 +357,13 @@ body {
   width: 100%;
 }
 
+.signup-error {
+  width: 100%;
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--accent);
+}
+
 /* ---------- Issue cards ---------- */
 .issue-grid {
   display: grid;
